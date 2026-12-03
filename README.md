@@ -224,6 +224,32 @@ https://nick-nh.github.io
         - цена максимального объема (Point of Control)
         - Зона стоимости (Value Area)
 
+- [DayPOC.lua - дневной профиль объема.](https://github.com/nick-nh/qlua/blob/master/DayPOC.lua)
+
+    - Данный индикатор рассчитывает дневной профиль объема. В отличии от VWAP здесь период накопительный - это прошлый закрытый день.
+    Для данных торгового дня выводятся значения прошлого от прошлого торгового дня.
+    Задача - показать POC/VAL/VAH как уровни для торговли.
+    Также можно установить время начала и окончания сбора данных, например с 10:000 до 19:00, исключая утреннею и вечернии сессии.
+    А также можно исключить дни недели, например 6 и 7 - выходные. В этом случае данные пятницы станут уровнями для понедельника.
+    
+    - [Описание индикатора](https://nick-nh.github.io/2026-12-02/vol-profile-indicators)
+
+
+- [VARS.lua - Value Area Reversion Signals (сигналы возврата в зону стоимости).](https://github.com/nick-nh/qlua/blob/master/VARS.lua)
+
+    - Данный индикатор - это адаптация индикатора на PineScript ["Value Area Reversion Signals"](https://www.luxalgo.com/library/indicator/value-area-reversion-signals/)
+
+    - [Описание индикатора](https://nick-nh.github.io/2026-12-02/vol-profile-indicators)
+
+
+
+- [AMDPOC.lua - Accumulation, Manipulation, Distribution (AMD) POC Trade Setup.](https://github.com/nick-nh/qlua/blob/master/AMDPOC.lua)
+
+    - Данный индикатор - это адаптация индикатора на PineScript ["AMD POC Trade Setup"](https://www.luxalgo.com/library/indicator/amd-poc-trade-setup/)
+
+    - [Описание индикатора](https://nick-nh.github.io/2026-12-02/vol-profile-indicators)
+
+
 - [min_max_price.lua - Вывод значений максимально и минимально возможной цены торговой сессии из Таблицы текущих торгов. Это позволит визуально оценивать допустимый диапазон цен установки лимитного ордера.](https://github.com/nick-nh/qlua/blob/master/min_max_price.lua)
 
 - [bondETM.lua - Купонная и общая доходность облигации на графике (если по облигации транслируется купон).](https://github.com/nick-nh/qlua/blob/master/bondETM.lua)
