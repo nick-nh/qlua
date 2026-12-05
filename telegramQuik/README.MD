@@ -125,3 +125,5 @@ PROXY_USERNAME =
 PROXY_PASSWORD = 
 
 Запонив их отправка будет осуществляться через указанный прокси сервер.
+
+Ссылка на собранные библиотеки с Telegram.Bot to v22.4.4 + Proxy https://disk.360.yandex.ru/d/mmFQ5woGnQuhLg
