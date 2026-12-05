@@ -12,6 +12,7 @@ using Telegram.Bot.Exceptions;
 using Telegram.Bot.Types;
 using Telegram.Bot.Types.Enums;
 using System.Net;
+using System.Net.Http;
 using System.Net.Mail;
 using System.Text.RegularExpressions;
 using System.Globalization;
@@ -47,7 +48,7 @@ public class FileLogger : LogBase
         consoleLog      = toConsole;
         if (streamWriter == null)
             streamWriter = new StreamWriter(filePath);
-        
+
         Clean();
         count += 1;
     }
@@ -236,6 +237,13 @@ public class Settings
     public static string DefaultLogin           = "";
     public static string DefaultPassword        = "";
 
+    // Proxy settings for Telegram
+    public static string DefaultProxyType       = "HTTP";  // HTTP, SOCKS or empty
+    public static string DefaultProxyAddress    = "";
+    public static int    DefaultProxyPort       = 0;
+    public static string DefaultProxyUsername   = "";
+    public static string DefaultProxyPassword   = "";
+
     public void Read()
     {
         var baseDirectory   = Path.GetDirectoryName(System.Reflection.Assembly.GetExecutingAssembly().Location);
@@ -293,6 +301,18 @@ public class Settings
                                 DefaultLogin = keyPair[1].Trim();
                             if (keyPair[0].ToUpper().Trim() == "PASSWORD")
                                 DefaultPassword = keyPair[1].Trim();
+                            // Proxy settings
+                            if (keyPair[0].ToUpper().Trim() == "PROXY_TYPE")
+                                DefaultProxyType = keyPair[1].Trim();
+                            if (keyPair[0].ToUpper().Trim() == "PROXY_ADDRESS")
+                                DefaultProxyAddress = keyPair[1].Trim();
+                            if (keyPair[0].ToUpper().Trim() == "PROXY_PORT")
+                                DefaultProxyPort = int.Parse(keyPair[1].Trim());
+                            if (keyPair[0].ToUpper().Trim() == "PROXY_USERNAME")
+                                DefaultProxyUsername = keyPair[1].Trim();
+                            if (keyPair[0].ToUpper().Trim() == "PROXY_PASSWORD")
+                                DefaultProxyPassword = keyPair[1].Trim();
+
                         }
 
                     }
@@ -313,20 +333,26 @@ public class Settings
         }
 
     }
-    
+
     public void Update()
     {
         lock (lockObj)
         {
             var streamWriter = new StreamWriter(SettingsPathFile);
-            
+
             streamWriter.Write("[TELEGRAM]\n");
             streamWriter.Write("START_TELEGRAM = " + DefaultStartTele + "\n");
             streamWriter.Write("TELEGRAM_PIPENAME = " + DefaultTPipeName + "\n");
             streamWriter.Write("TOKEN = " + DefaultToken + "\n");
             streamWriter.Write("CHAT_ID = " + DefaultChatId + "\n");
             streamWriter.Write("USE_ENCODING = " + DefaultEncoding + "\n");
-            
+            // Proxy settings
+            streamWriter.Write("PROXY_TYPE = " + DefaultProxyType + "\n");
+            streamWriter.Write("PROXY_ADDRESS = " + DefaultProxyAddress + "\n");
+            streamWriter.Write("PROXY_PORT = " + DefaultProxyPort + "\n");
+            streamWriter.Write("PROXY_USERNAME = " + DefaultProxyUsername + "\n");
+            streamWriter.Write("PROXY_PASSWORD = " + DefaultProxyPassword + "\n");
+
             streamWriter.Write("\n[EMAIL]\n");
             streamWriter.Write("START_EMAIL = " + DefaultStartEmail + "\n");
             streamWriter.Write("EMAIL_PIPENAME = " + DefaultEPipeName + "\n");
@@ -714,7 +740,63 @@ public class BotClient
         {
             ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
 
-            telebotClient = new TelegramBotClient(token);
+            bool useProxy = !string.IsNullOrEmpty(Settings.DefaultProxyType) &&
+                            !string.IsNullOrEmpty(Settings.DefaultProxyAddress) &&
+                            Settings.DefaultProxyPort > 0;
+
+            // === Proxy Configuration Start ===
+            TelegramBotClient telebotClientLocal;
+
+            if (useProxy)
+            {
+                var proxyType = Settings.DefaultProxyType.ToUpper();
+                var hasCredentials = !string.IsNullOrEmpty(Settings.DefaultProxyUsername);
+
+                if (proxyType == "HTTP")
+                {
+                    var webProxy = new WebProxy(Settings.DefaultProxyAddress, Settings.DefaultProxyPort);
+                    if (hasCredentials)
+                    {
+                        webProxy.Credentials = new NetworkCredential(
+                            Settings.DefaultProxyUsername,
+                            Settings.DefaultProxyPassword);
+                    }
+
+                    var httpClient = new HttpClient(
+                        new HttpClientHandler { Proxy = webProxy, UseProxy = true }
+                    );
+                    telebotClientLocal = new TelegramBotClient(token, httpClient);
+                }
+                // else if (proxyType == "SOCKS")
+                // {
+                //     var proxyUri = $"socks5://{Settings.DefaultProxyAddress}:{Settings.DefaultProxyPort}";
+                //     var webProxy = new WebProxy(proxyUri);
+                //     if (hasCredentials)
+                //     {
+                //         webProxy.Credentials = new NetworkCredential(
+                //             Settings.DefaultProxyUsername,
+                //             Settings.DefaultProxyPassword);
+                //     }
+
+                //     var httpClient = new HttpClient(
+                //         new SocketsHttpHandler { Proxy = webProxy, UseProxy = true }
+                //     );
+                //     telebotClientLocal = new TelegramBotClient(token, httpClient);
+                // }
+                else
+                {
+                    // Неизвестный тип прокси - подключаемся напрямую
+                    telebotClientLocal = new TelegramBotClient(token);
+                }
+            }
+            else
+            {
+                // Прокси не настроен - стандартное подключение
+                telebotClientLocal = new TelegramBotClient(token);
+            }
+
+            telebotClient = telebotClientLocal;
+            // === Proxy Configuration End ===
         }
         catch (System.ArgumentException e)
         {
@@ -735,7 +817,7 @@ public class BotClient
             HandleErrorAsync, null, cancellationToken: cts.Token);
 
         var me = telebotClient.GetMe().Result;
- 
+
         logger.Log(string.Format("Hello! I am user {0} and my name is {1}.", me.Id, me.Username), true);
         if (chatid == "")
         {
@@ -745,7 +827,7 @@ public class BotClient
         foreach (var chat in chat_id)
             logger.Log(string.Format("Start Bot to Chats {0}", chat));
 
-  
+
     }
 
     ~BotClient()
@@ -813,7 +895,7 @@ public class BotClient
             ReplyParameters replyToMessage = null;
             int? messageThreadId = null;
             var body = String.Join("\n", data);
-            
+
             ParseMode parseMode = ParseMode.Html;
 
             if (MessageValidator.TryParseMessageRequest(data, out MessageRequest request) &&
@@ -930,7 +1012,7 @@ public class StreamString
 
             byte[] inBuffer = new byte[1024];
             int get = 0;
-            do 
+            do
             {
                 get = ioStream.Read(inBuffer, 0, inBuffer.Length);
                 res += Encoding.GetEncoding(Settings.DefaultEncoding).GetString(inBuffer).TrimEnd('\0');

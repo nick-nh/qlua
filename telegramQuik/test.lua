@@ -17,12 +17,12 @@ local pos = 10
 local pos_avg = 123.1
 local stop_loss = 110.2
 local take_profit = 140.3
-local strin = '&#9989 Внимание!\n\n'
+local strin = '##9989 Внимание!\n\n'
 strin = strin..Sec.NAME..', '..Sec.SEC_CODE..'\n\n'
 strin = strin..'Открытие позиции '..(pos > 0 and 'ЛОНГ' or (pos < 0 and 'ШОРТ' or '---'))..'\n\n'
-strin = strin..'&#128309 Цена открытия '..tostring(pos_avg)..'\n\n'
-strin = strin..'&#128308 Уровень стоп-заявки '..tostring(stop_loss)..'\n\n'
-strin = strin..'&#127919 Уровень тейк-профит '..tostring(take_profit)..'\n\n'
+strin = strin..'##128309 Цена открытия '..tostring(pos_avg)..'\n\n'
+strin = strin..'##128308 Уровень стоп-заявки '..tostring(stop_loss)..'\n\n'
+strin = strin..'##127919 Уровень тейк-профит '..tostring(take_profit)..'\n\n'
 
 
 --Вариант отправки текста
